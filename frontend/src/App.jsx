@@ -7,6 +7,12 @@ function App() {
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const startNewChat = () => {
+  setMessages([]);
+  setSources([]);
+  setQuestion("");
+};
+
   const askQuestion = async () => {
     if (!question.trim() || loading) return;
 
@@ -97,6 +103,14 @@ function App() {
         <p className="subtitle">
           Ask questions about company HR policies
         </p>
+
+         <button
+            className="new-chat-button"
+            onClick={startNewChat}
+            disabled={loading}
+          >
+              ＋ New Chat
+         </button>
 
 
         {/* =========================
