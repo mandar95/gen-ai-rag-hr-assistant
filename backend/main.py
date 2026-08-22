@@ -175,6 +175,21 @@ def ask_question(
         )
     )
 
+    # ==================================================
+    # Get source details
+    # ==================================================
+
+    source_details = [
+      {
+        "source": result.metadata.get(
+            "source",
+            "Unknown"
+        ),
+        "content": result.page_content
+      }
+      for result in results
+    ]
+
 
     answer = generate_answer(
         question,
@@ -190,5 +205,6 @@ def ask_question(
         "question": question,
         "answer": answer,
         "sources": sources,
-        "search_query": search_query
+        "search_query": search_query,
+        "source_details": source_details,
     }

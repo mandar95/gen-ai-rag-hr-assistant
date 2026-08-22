@@ -1,15 +1,81 @@
 import { useState } from "react";
 import "./App.css";
 
+function SourceDetails({ sourceDetails }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!sourceDetails?.length) {
+    return null;
+  }
+
+  const groupedSources = sourceDetails.reduce(
+    (groups, source) => {
+      if (!groups[source.source]) {
+        groups[source.source] = [];
+      }
+
+      groups[source.source].push(source.content);
+
+      return groups;
+    },
+    {}
+  );
+
+  return (
+    <div className="source-details">
+
+      <button
+        className="source-toggle"
+        onClick={() => setExpanded(!expanded)}
+      >
+        📄 {expanded ? "Hide source" : "View source"}
+      </button>
+
+      {expanded && (
+        <div className="source-list">
+
+          {Object.entries(groupedSources).map(
+            ([sourceName, contents]) => (
+
+              <div
+                key={sourceName}
+                className="source-item"
+              >
+
+                <div className="source-name">
+                  {sourceName}
+                </div>
+
+                {contents.map(
+                  (content, index) => (
+                    <div
+                      key={index}
+                      className="source-content"
+                    >
+                      {content}
+                    </div>
+                  )
+                )}
+
+              </div>
+
+            )
+          )}
+
+        </div>
+      )}
+
+    </div>
+  );
+}
+
 function App() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
-  const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const startNewChat = () => {
   setMessages([]);
-  setSources([]);
   setQuestion("");
 };
 
@@ -20,7 +86,7 @@ function App() {
 
     setQuestion("");
     setLoading(true);
-    setSources([]);
+
 
     const updatedMessages = [
       ...messages,
@@ -57,15 +123,17 @@ function App() {
 
       const data = await response.json();
 
-      setMessages([
-        ...updatedMessages,
-        {
-          role: "assistant",
-          content: data.answer,
-        },
-      ]);
+     setMessages((prev) => [
+  ...prev,
+  {
+    role: "assistant",
+    content: data.answer,
+    sources: data.sources,
+    source_details: data.source_details,
+  },
+]);
 
-      setSources(data.sources || []);
+  
 
     } catch (error) {
 
@@ -120,31 +188,39 @@ function App() {
         <div className="messages">
 
           {messages.map(
-            (message, index) => (
+  (message, index) => (
 
-              <div
-                key={index}
-                className={`message ${
-                  message.role === "user"
-                    ? "user-message"
-                    : "ai-message"
-                }`}
-              >
+    <div
+      key={index}
+      className={`message ${
+        message.role === "user"
+          ? "user-message"
+          : "ai-message"
+      }`}
+    >
 
-                <strong>
-                  {message.role === "user"
-                    ? "You:"
-                    : "AI:"}
-                </strong>
+      <strong>
+        {message.role === "user"
+          ? "You:"
+          : "AI:"}
+      </strong>
 
-                <p>
-                  {message.content}
-                </p>
+      <p>
+        {message.content}
+      </p>
 
-              </div>
 
-            )
-          )}
+      {/* Source details */}
+      {message.role === "assistant" &&
+     <SourceDetails
+    sourceDetails={message.source_details}
+  />
+      }
+
+    </div>
+
+  )
+)}
 
 
           {/* Loading message */}
@@ -166,33 +242,6 @@ function App() {
           )}
 
         </div>
-
-
-        {/* =========================
-            Sources
-        ========================= */}
-
-        {sources.length > 0 && (
-
-          <div className="sources">
-
-            <strong>
-              📄 Sources:
-            </strong>
-
-            {sources.map(
-              (source) => (
-
-                <div key={source}>
-                  {source}
-                </div>
-
-              )
-            )}
-
-          </div>
-
-        )}
 
 
         {/* =========================
