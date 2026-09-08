@@ -5,7 +5,8 @@ from config import (
     TOP_K,
 )
 
-from fastapi import FastAPI
+from fastapi import FastAPI , HTTPException , Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from models.schemas import QuestionRequest
 from services.vector_service import create_vector_db
@@ -15,6 +16,10 @@ from services.query_service import (
 )
 from services.reranker_service import rerank_documents
 from services.answer_service import generate_answer
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 # ==================================================
@@ -22,6 +27,20 @@ from services.answer_service import generate_answer
 # ==================================================
 
 app = FastAPI()
+
+@app.exception_handler(Exception)
+async def global_exception_handler(
+    request: Request,
+    exc: Exception
+):
+    logger.exception(f"Unexpected error: {exc}")
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Something went wrong on the server."
+        }
+    )
 
 
 # ==================================================
@@ -71,6 +90,12 @@ def ask_question(
     request: QuestionRequest
 ):
 
+    if not request.question.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Question cannot be empty."
+        )
+
     question = request.question
 
     # ==================================================
@@ -91,13 +116,13 @@ def ask_question(
         request.chat_history
     )
 
-    print("\n--- Query Rewriting ---")
+    logger.info("\n--- Query Rewriting ---")
 
-    print(
+    logger.info(
         f"Original question: {question}"
     )
 
-    print(
+    logger.info(
         f"Search query: {search_query}"
     )
 
@@ -114,7 +139,7 @@ def ask_question(
     )
 
 
-    print("\n--- Retrieval Results ---")
+    logger.info("\n--- Retrieval Results ---")
 
 
     for document, score in results_with_scores:
@@ -190,11 +215,17 @@ def ask_question(
       for result in results
     ]
 
-
-    answer = generate_answer(
+    try:
+        answer = generate_answer(
         question,
         results,
         chat_history_text
+    )
+    except Exception as e:
+        logger.error(f"LLM error: {e}")
+        raise HTTPException(
+        status_code=500,
+        detail="Unable to generate an answer right now."
     )
 
     # ==================================================
